@@ -120,7 +120,7 @@ export default async function PlayerProfilePage({
         <h2 className="text-sm font-semibold text-neutral-400 mb-3">
           Rank Distribution
         </h2>
-        <div className="grid grid-cols-4 gap-3 text-center">
+        <div className="grid grid-cols-5 gap-3 text-center">
           <div>
             <p className="text-xs text-neutral-500">Games</p>
             <p className="text-xl font-bold">{stats?.total_games ?? 0}</p>
@@ -141,6 +141,12 @@ export default async function PlayerProfilePage({
             <p className="text-xs text-neutral-500">Rank 3</p>
             <p className="text-xl font-bold text-amber-700">
               {stats?.total_rank_3 ?? 0}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-neutral-500">Rank 4</p>
+            <p className="text-xl font-bold text-neutral-500">
+              {stats?.total_rank_4 ?? 0}
             </p>
           </div>
         </div>

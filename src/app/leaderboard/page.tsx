@@ -110,6 +110,7 @@ export default async function LeaderboardPage({
                   <th className="text-left px-4 py-3 text-sm font-semibold">Rank 1</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Rank 2</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Rank 3</th>
+                  <th className="text-left px-4 py-3 text-sm font-semibold">Rank 4</th>
                 </tr>
               </thead>
               <tbody>
@@ -143,6 +144,7 @@ export default async function LeaderboardPage({
                     <td className="px-4 py-3">{p.total_rank_1}</td>
                     <td className="px-4 py-3">{p.total_rank_2}</td>
                     <td className="px-4 py-3">{p.total_rank_3}</td>
+                    <td className="px-4 py-3">{p.total_rank_4}</td>
                   </tr>
                 ))}
               </tbody>
@@ -179,6 +181,7 @@ export default async function LeaderboardPage({
                   <span>R1: <b className="text-white">{p.total_rank_1}</b></span>
                   <span>R2: <b className="text-white">{p.total_rank_2}</b></span>
                   <span>R3: <b className="text-white">{p.total_rank_3}</b></span>
+                  <span>R4: <b className="text-white">{p.total_rank_4}</b></span>
                 </div>
               </Link>
             ))}

@@ -35,6 +35,7 @@ export type LeaderboardEntry = {
   total_rank_1: number;
   total_rank_2: number;
   total_rank_3: number;
+  total_rank_4: number;
   total_wins: number;
   win_rate: number;
 };
