@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { MatchPhotosSection } from "@/components/MatchPhotosSection";
 import { Avatar } from "@/components/Avatar";
 import { DeleteMatchButton } from "@/components/DeleteMatchButton";
 import { formatDateTime, rankBadge } from "@/lib/utils";
@@ -15,6 +16,7 @@ export default async function MatchDetailPage({
 }) {
   const supabase = createClient();
 
+  // Fetch match + participants
   const { data: match } = await supabase
     .from("matches")
     .select(
@@ -25,6 +27,14 @@ export default async function MatchDetailPage({
 
   if (!match) notFound();
 
+  // Fetch photos untuk match ini
+  const { data: photos } = await supabase
+    .from("match_photos")
+    .select("id, storage_path, caption, uploader_name, uploaded_at, width, height")
+    .eq("match_id", params.id)
+    .order("uploaded_at", { ascending: false });
+
+  // Cek admin status (buat show/hide edit & delete photo)
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -53,6 +63,7 @@ export default async function MatchDetailPage({
         Back to Matches
       </Link>
 
+      {/* Match info + results */}
       <div className="card p-5 md:p-6">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
@@ -116,6 +127,13 @@ export default async function MatchDetailPage({
           ))}
         </div>
       </div>
+
+      {/* Photos section */}
+      <MatchPhotosSection
+        matchId={match.id}
+        initialPhotos={photos ?? []}
+        isAdmin={isAdmin}
+      />
     </div>
   );
 }
