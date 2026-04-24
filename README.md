@@ -1,6 +1,6 @@
-# TrackScore — Leaderboard Monitor
+# PENTA-THON Tracker — Leaderboard Monitor
 
-Web app untuk mencatat & memantau permainan kartu custom offline. Bukan buat main online — ini "buku catatan digital" yang menyimpan data pemain, hasil match, dan statistik historis.
+Web app untuk mencatat & memantau permainan kartu custom offline. Bukan buat main online, ini "buku catatan digital" yang menyimpan data pemain, hasil match, dan statistik historis.
 
 ## Features
 
@@ -152,13 +152,6 @@ INSERT INTO admins (email) VALUES ('new-admin@example.com');
 ```
 
 Lalu bikin user dengan email yang sama lewat Supabase Authentication panel.
-
-## Deploy ke Vercel
-
-1. Push repo ke GitHub
-2. Import ke [vercel.com](https://vercel.com)
-3. Set env vars (sama kayak `.env.local`)
-4. Deploy
 
 ## Roadmap
 
