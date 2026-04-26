@@ -1,18 +1,50 @@
 # PENTA-THON Tracker — Leaderboard Monitor
 
-Web app untuk mencatat & memantau permainan kartu custom offline. Bukan buat main online, ini "buku catatan digital" yang menyimpan data pemain, hasil match, dan statistik historis.
+Web app untuk mencatat & memantau permainan kartu custom offline. Bukan buat main online — ini "buku catatan digital" yang menyimpan data pemain, hasil match, dan statistik historis.
 
 ## Features
 
-- 🏆 **Leaderboard real-time** — ranking otomatis berdasarkan akumulasi poin
-- 📅 **Period filter** — All Time / Bulan Ini / 30 hari / 7 hari
-- ⚔️ **Head-to-Head** — compare 2 pemain yang pernah main bareng
-- 👥 **Player profiles** — win rate, rank distribution, **performance chart**, match history
-- 📝 **Match CRUD** — create, edit, delete match dengan form multi-step
-- 🔍 **Filter & sort matches** — by player, winner, closest gap
-- 🔐 **Admin-only editing** — public read-only, admin (email whitelist) bisa CRUD
-- 📱 **Mobile-first** — input cepat dari HP setelah main offline
-- 🌓 **Dark mode** by default
+### 🏆 Leaderboard & Ranking
+- **Real-time leaderboard** — ranking otomatis berdasarkan akumulasi poin dari semua match
+- **Period filter** — All Time / Bulan Ini / 30 Hari Terakhir / 7 Hari Terakhir
+- **Sortable columns** — total poin, win rate, jumlah match, total kemenangan
+
+### ⚔️ Head-to-Head
+- Compare 2 pemain yang pernah main bareng
+- Win/loss record antar keduanya
+- Selisih skor rata-rata, match terakhir, riwayat pertemuan
+
+### 👥 Player Profiles
+- Stats lengkap: total match, kemenangan, win rate, rata-rata skor, longest streak
+- **Performance chart** — grafik kumulatif poin per match (custom SVG, zero dependency)
+- **Rank distribution** — breakdown berapa kali finish di rank 1, 2, 3, dst
+- Riwayat match pemain (filterable)
+
+### 📝 Match Management (admin)
+- **Multi-step form** — pilih pemain → input skor → konfirmasi (didesain biar selesai <1 menit di HP)
+- Edit match dengan konfirmasi (karena memengaruhi statistik)
+- Delete match dengan konfirmasi ganda
+- Field opsional: lokasi, catatan match
+
+### 🔍 Match History
+- List semua match dengan **filter**: pemain terlibat, pemenang
+- **Sort options**: terbaru, terlama, paling ketat (selisih skor tipis)
+- Detail match: breakdown skor per pemain, ranking, catatan, timestamp
+
+### 📊 Dashboard
+- Ringkasan: total match tercatat, pemain teraktif minggu ini, match terakhir
+- Current leader card
+- Quick action: "Buat Match Baru"
+
+### 🔐 Auth & Access Control
+- **Public read-only** — siapa saja bisa lihat leaderboard, profile, match history
+- **Admin-only editing** — email whitelist via tabel `admins`
+- Row Level Security di database level (bukan cuma di app)
+
+### 🎨 UX
+- **Mobile-first** — input cepat dari HP setelah selesai main offline
+- **Dark mode** by default
+- **Empty states** informatif — onboarding kalau belum ada data
 
 ## Scoring System
 
@@ -36,23 +68,20 @@ Raw `final_score` per game juga di-track untuk akumulasi total score. Points di-
 
 ## Setup Lokal
 
-### 1. Clone & install
+### 1. Install
 
 ```bash
-git clone <repo-url>
-cd trackscore
 npm install
 ```
 
 ### 2. Setup Supabase
 
-1. Bikin project baru di [supabase.com](https://supabase.com)
-2. Buka **SQL Editor** → run ketiganya **secara berurutan**:
+1. Bikin project baru di https://supabase.com
+2. Jalankan SQL berikut **berurutan** di SQL Editor:
    - `supabase/schema.sql` — tabel + RLS + trigger + view
    - `supabase/migration_002.sql` — function untuk period filter, H2H, dan timeline
    - `supabase/seed.sql` — dummy data (edit email admin dulu!)
-3. Edit `supabase/seed.sql` sebelum run:
-   - Ganti `'admin@example.com'` dengan email kamu
+3. Edit `supabase/seed.sql` sebelum run: ganti `'admin@example.com'` dengan email kamu
 4. Di Supabase: **Authentication → Users → Add User** → bikin user dengan email yang sama dengan admin, set password
 
 ### 3. Environment variables
@@ -127,7 +156,7 @@ supabase/
 **Tables:**
 - `players` — id, name, nickname, avatar_url, created_at
 - `matches` — id, played_at, location, notes, created_by
-- `match_participants` — rank, final_score, **points (auto-computed)**
+- `match_participants` — rank, final_score, **points (auto-computed via trigger)**
 - `admins` — email whitelist
 
 **View:**
