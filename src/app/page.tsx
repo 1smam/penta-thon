@@ -41,6 +41,12 @@ export default async function Home() {
           <p className="text-sm text-neutral-400 mt-1">
             Ringkasan permainan dan leaderboard
           </p>
+          <a
+            href="https://docs.google.com/spreadsheets/d/1qKWZRvYoRLcDCQql1-NTv3PMqfs6Cyz_lhc03lgmwqQ/edit?gid=127228833#gid=127228833"
+            className="text-sm text-accent hover:text-accent-hover"
+          >
+            Sheets Score
+          </a>
         </div>
         <Link href="/matches/new" className="btn-primary text-sm hidden sm:inline-flex">
           <Plus className="w-4 h-4" />
