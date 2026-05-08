@@ -8,7 +8,10 @@
 
 html,
 body {
-  background: #22232a;
+  background:
+    linear-gradient(rgba(34, 35, 42, 0.72), rgba(34, 35, 42, 0.72)),
+    url("/bg.png") center top / cover no-repeat,
+    #22232a;
   color: #fafafa;
   font-family: "Inter", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
