@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
+import { SplashScreen } from "@/components/SplashScreen";
 
 export const metadata: Metadata = {
   title: "PENTA-THON — Leaderboard Monitor",
@@ -23,6 +24,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-bg">
+        <SplashScreen />
         <Navbar />
         <main className="max-w-6xl mx-auto px-4 py-6 md:py-10">{children}</main>
       </body>
