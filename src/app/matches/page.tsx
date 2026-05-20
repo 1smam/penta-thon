@@ -2,19 +2,34 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { EmptyState } from "@/components/EmptyState";
 import { MatchesFilter } from "@/components/MatchesFilter";
+import { SeasonSelector } from "@/components/SeasonSelector";
 import { Swords, Plus, MapPin } from "lucide-react";
 import { formatDate, rankBadge } from "@/lib/utils";
-import type { Player } from "@/types";
+import type { Player, Season } from "@/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function MatchesPage({
   searchParams,
 }: {
-  searchParams: { sort?: string; player?: string; winner?: string };
+  searchParams: { sort?: string; player?: string; winner?: string; season?: string };
 }) {
   const supabase = createClient();
   const sort = searchParams.sort ?? "newest";
+
+  // Get all seasons
+  const { data: seasonsData } = await supabase
+    .from("seasons")
+    .select("*")
+    .order("started_at", { ascending: false });
+
+  const seasons = (seasonsData ?? []) as Season[];
+  const activeSeason = seasons.find((s) => s.is_active);
+
+  // Determine selected season (default: active)
+  const selectedSeasonId =
+    searchParams.season ?? activeSeason?.id ?? seasons[0]?.id ?? null;
+  const selectedSeason = seasons.find((s) => s.id === selectedSeasonId);
 
   // Get all players for filter UI
   const { data: players } = await supabase
@@ -22,10 +37,9 @@ export default async function MatchesPage({
     .select("*")
     .order("name");
 
-  // Base query
+  // Build match filter
   let matchIdsFilter: string[] | null = null;
 
-  // Filter: specific player participated
   if (searchParams.player) {
     const { data } = await supabase
       .from("match_participants")
@@ -34,7 +48,6 @@ export default async function MatchesPage({
     matchIdsFilter = (data ?? []).map((r) => r.match_id);
   }
 
-  // Filter: specific winner (rank=1)
   if (searchParams.winner) {
     const { data } = await supabase
       .from("match_participants")
@@ -51,12 +64,16 @@ export default async function MatchesPage({
   let query = supabase
     .from("matches")
     .select(
-      "id, played_at, location, notes, match_participants(rank, final_score, players(id, name))"
+      "id, played_at, location, notes, season_id, match_participants(rank, final_score, players(id, name))"
     );
+
+  // Filter by season
+  if (selectedSeasonId) {
+    query = query.eq("season_id", selectedSeasonId);
+  }
 
   if (matchIdsFilter !== null) {
     if (matchIdsFilter.length === 0) {
-      // No matches satisfy filter → early empty state
       query = query.eq("id", "00000000-0000-0000-0000-000000000000");
     } else {
       query = query.in("id", matchIdsFilter);
@@ -68,7 +85,6 @@ export default async function MatchesPage({
   const { data: matchesRaw } = await query;
   let matches = (matchesRaw ?? []) as any[];
 
-  // Client-side sort for "closest" (ketat)
   if (sort === "closest") {
     matches = matches
       .map((m) => {
@@ -102,10 +118,15 @@ export default async function MatchesPage({
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Matches</h1>
           <p className="text-sm text-neutral-400 mt-1">
-            Riwayat semua match
+            {selectedSeason?.name ?? "Riwayat semua match"}
+            {selectedSeason?.is_active && (
+              <span className="ml-2 inline-block px-2 py-0.5 text-xs bg-green-900/30 text-green-400 rounded-md border border-green-900/50">
+                Active
+              </span>
+            )}
           </p>
         </div>
-        {isAdmin && (
+        {isAdmin && selectedSeason?.is_active && (
           <Link href="/matches/new" className="btn-primary text-sm">
             <Plus className="w-4 h-4" />
             New Match
@@ -113,12 +134,15 @@ export default async function MatchesPage({
         )}
       </div>
 
-      <MatchesFilter
-        players={(players ?? []) as Player[]}
-        currentSort={sort}
-        currentPlayer={searchParams.player}
-        currentWinner={searchParams.winner}
-      />
+      <div className="flex flex-col sm:flex-row gap-3 justify-between">
+        <SeasonSelector seasons={seasons} currentSeasonId={selectedSeasonId} />
+        <MatchesFilter
+          players={(players ?? []) as Player[]}
+          currentSort={sort}
+          currentPlayer={searchParams.player}
+          currentWinner={searchParams.winner}
+        />
+      </div>
 
       {matches.length === 0 ? (
         <EmptyState
@@ -126,15 +150,22 @@ export default async function MatchesPage({
           title={
             searchParams.player || searchParams.winner
               ? "Gak ada match yang cocok"
-              : "Belum ada match"
+              : selectedSeason?.is_active
+              ? `${selectedSeason.name} belum ada match`
+              : "Belum ada match di season ini"
           }
           description={
             searchParams.player || searchParams.winner
               ? "Coba ubah filter-nya."
-              : "Catat match pertamamu untuk mulai mengisi leaderboard."
+              : selectedSeason?.is_active
+              ? "Catat match pertamamu untuk mulai mengisi leaderboard."
+              : "Pilih season lain dari dropdown."
           }
           action={
-            isAdmin && !searchParams.player && !searchParams.winner ? (
+            isAdmin &&
+            selectedSeason?.is_active &&
+            !searchParams.player &&
+            !searchParams.winner ? (
               <Link href="/matches/new" className="btn-primary">
                 <Plus className="w-4 h-4" />
                 Buat Match

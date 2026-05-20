@@ -28,6 +28,8 @@ export default function LoginPage() {
 
     router.refresh();
     router.push("/");
+
+    window.location.href = "/";
   };
 
   return (

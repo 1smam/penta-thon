@@ -2,60 +2,57 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
 import { EmptyState } from "@/components/EmptyState";
-import { PeriodFilter } from "@/components/PeriodFilter";
+import { SeasonSelector } from "@/components/SeasonSelector";
+import { EndSeasonButton } from "@/components/EndSeasonButton";
 import { Trophy, Users } from "lucide-react";
-import type { LeaderboardEntry } from "@/types";
+import type { LeaderboardEntry, Season } from "@/types";
 
 export const dynamic = "force-dynamic";
-
-function getDateRange(period: string): { from: string | null; to: string | null } {
-  const now = new Date();
-  if (period === "month") {
-    const first = new Date(now.getFullYear(), now.getMonth(), 1);
-    return { from: first.toISOString(), to: null };
-  }
-  if (period === "30d") {
-    const d = new Date();
-    d.setDate(d.getDate() - 30);
-    return { from: d.toISOString(), to: null };
-  }
-  if (period === "7d") {
-    const d = new Date();
-    d.setDate(d.getDate() - 7);
-    return { from: d.toISOString(), to: null };
-  }
-  return { from: null, to: null };
-}
 
 export default async function LeaderboardPage({
   searchParams,
 }: {
-  searchParams: { period?: string };
+  searchParams: { season?: string };
 }) {
   const supabase = createClient();
-  const period = searchParams.period ?? "all";
-  const { from, to } = getDateRange(period);
 
-  const { data, error } = await supabase.rpc("leaderboard_by_period", {
-    from_date: from,
-    to_date: to,
+  // Get all seasons
+  const { data: seasonsData } = await supabase
+    .from("seasons")
+    .select("*")
+    .order("started_at", { ascending: false });
+
+  const seasons = (seasonsData ?? []) as Season[];
+  const activeSeason = seasons.find((s) => s.is_active);
+
+  // Determine which season to show
+  const selectedSeasonId = searchParams.season ?? activeSeason?.id ?? seasons[0]?.id ?? null;
+  const selectedSeason = seasons.find((s) => s.id === selectedSeasonId);
+
+  // Fetch leaderboard for selected season
+  const { data: leaderboardData } = await supabase.rpc("leaderboard_by_season", {
+    target_season: selectedSeasonId,
   });
 
-  // Fallback to view if RPC not yet migrated
-  let players: LeaderboardEntry[] = [];
-  if (error) {
-    const { data: fallback } = await supabase
-      .from("leaderboard")
-      .select("*")
-      .order("total_points", { ascending: false })
-      .order("total_score", { ascending: false });
-    players = (fallback ?? []) as LeaderboardEntry[];
-  } else {
-    players = (data ?? []) as LeaderboardEntry[];
-    players.sort((a, b) => {
-      if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-      return Number(b.total_score) - Number(a.total_score);
-    });
+  let players = (leaderboardData ?? []) as LeaderboardEntry[];
+  players.sort((a, b) => {
+    if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+    return Number(b.total_score) - Number(a.total_score);
+  });
+
+  // Check if user is admin
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let isAdmin = false;
+  if (user?.email) {
+    const { data } = await supabase
+      .from("admins")
+      .select("email")
+      .eq("email", user.email)
+      .maybeSingle();
+    isAdmin = !!data;
   }
 
   return (
@@ -63,34 +60,48 @@ export default async function LeaderboardPage({
       <div className="text-center">
         <h1 className="text-2xl md:text-3xl font-bold">Pentagon</h1>
         <p className="text-sm text-neutral-400 mt-1">
-          Klasemen lengkap semua pemain
+          {selectedSeason?.name ?? "Klasemen lengkap"}
+          {selectedSeason?.is_active && (
+            <span className="ml-2 inline-block px-2 py-0.5 text-xs bg-green-900/30 text-green-400 rounded-md border border-green-900/50">
+              Active
+            </span>
+          )}
         </p>
       </div>
 
       <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
-        <PeriodFilter current={period} />
-        <Link
-          href="/leaderboard/head-to-head"
-          className="btn-secondary text-sm"
-        >
-          <Users className="w-4 h-4" />
-          Head-to-Head
-        </Link>
+        <SeasonSelector seasons={seasons} currentSeasonId={selectedSeasonId} />
+        <div className="flex gap-2">
+          <Link
+            href="/leaderboard/head-to-head"
+            className="btn-secondary text-sm"
+          >
+            <Users className="w-4 h-4" />
+            Head-to-Head
+          </Link>
+          {isAdmin && selectedSeason?.is_active && (
+            <EndSeasonButton activeSeasonName={selectedSeason.name} />
+          )}
+        </div>
       </div>
 
-      {players.length === 0 ? (
+      {players.length === 0 || players.every((p) => p.total_games === 0) ? (
         <EmptyState
           icon={<Trophy className="w-12 h-12" />}
-          title="Belum ada data"
+          title={
+            selectedSeason?.is_active
+              ? `${selectedSeason.name} baru dimulai`
+              : "Belum ada match di season ini"
+          }
           description={
-            period === "all"
-              ? "Tambahkan pemain dan match pertamamu untuk mulai melihat leaderboard."
-              : "Belum ada match di periode ini."
+            selectedSeason?.is_active
+              ? "Catat match pertama untuk season ini buat ngisi leaderboard."
+              : "Pilih season lain dari dropdown di atas."
           }
           action={
-            period === "all" ? (
-              <Link href="/players" className="btn-primary">
-                Tambah Pemain
+            isAdmin && selectedSeason?.is_active ? (
+              <Link href="/matches/new" className="btn-primary">
+                Buat Match Pertama
               </Link>
             ) : null
           }
@@ -114,7 +125,7 @@ export default async function LeaderboardPage({
                 </tr>
               </thead>
               <tbody>
-                {players.map((p, i) => (
+                {players.filter((p) => p.total_games > 0).map((p, i) => (
                   <tr
                     key={p.id}
                     className="border-b border-border-subtle hover:bg-bg-elevated transition-colors"
@@ -122,7 +133,7 @@ export default async function LeaderboardPage({
                     <td className="px-4 py-3">
                       <span className="font-bold">
                         {i + 1}
-                        {i === 0 && p.total_games > 0 && " 🏆"}
+                        {i === 0 && " 🏆"}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -153,7 +164,7 @@ export default async function LeaderboardPage({
 
           {/* Mobile card list */}
           <div className="md:hidden divide-y divide-border-subtle">
-            {players.map((p, i) => (
+            {players.filter((p) => p.total_games > 0).map((p, i) => (
               <Link
                 key={p.id}
                 href={`/players/${p.id}`}
@@ -161,7 +172,7 @@ export default async function LeaderboardPage({
               >
                 <div className="flex items-center gap-3">
                   <span className="w-8 text-center font-bold">
-                    {i === 0 && p.total_games > 0 ? "🏆" : `#${i + 1}`}
+                    {i === 0 ? "🏆" : `#${i + 1}`}
                   </span>
                   <Avatar name={p.name} avatarUrl={p.avatar_url} />
                   <div className="flex-1 min-w-0">

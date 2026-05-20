@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Player } from "@/types";
 import { computePoints } from "@/types";
+import { toDatetimeLocalValue, fromDatetimeLocalValue } from "@/lib/utils";
 import { Avatar } from "@/components/Avatar";
 import { ChevronDown, ChevronUp, MapPin, Calendar, StickyNote, Plus, X } from "lucide-react";
 
@@ -35,11 +36,7 @@ export function EditMatchForm({
   const router = useRouter();
   const supabase = createClient();
 
-  const [playedAt, setPlayedAt] = useState(() => {
-    const d = new Date(initialMatch.played_at);
-    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-    return d.toISOString().slice(0, 16);
-  });
+  const [playedAt, setPlayedAt] = useState(() => toDatetimeLocalValue(initialMatch.played_at));
   const [location, setLocation] = useState(initialMatch.location ?? "");
   const [notes, setNotes] = useState(initialMatch.notes ?? "");
   const [participants, setParticipants] = useState<Participant[]>(() =>
@@ -104,7 +101,7 @@ export function EditMatchForm({
     const { error: mErr } = await supabase
       .from("matches")
       .update({
-        played_at: new Date(playedAt).toISOString(),
+        played_at: fromDatetimeLocalValue(playedAt),
         location: location.trim() || null,
         notes: notes.trim() || null,
       })

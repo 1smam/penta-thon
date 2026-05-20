@@ -12,6 +12,7 @@ const navLinks = [
   { href: "/leaderboard", label: "Leaderboard" },
   { href: "/matches", label: "Matches" },
   { href: "/players", label: "Players" },
+  { href: "/seasons", label: "Seasons" },
 ];
 
 export function Navbar() {
@@ -46,8 +47,7 @@ export function Navbar() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    router.refresh();
-    router.push("/");
+    window.location.href = "/";
   };
 
   return (

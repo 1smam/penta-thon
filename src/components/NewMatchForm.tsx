@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Player } from "@/types";
 import { computePoints } from "@/types";
+import { toDatetimeLocalValue, fromDatetimeLocalValue } from "@/lib/utils";
 import { Avatar } from "@/components/Avatar";
 import { Check, ChevronDown, ChevronUp, MapPin, Calendar, StickyNote } from "lucide-react";
 
@@ -20,11 +21,7 @@ export function NewMatchForm({ players }: { players: Player[] }) {
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [playedAt, setPlayedAt] = useState(() => {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    return now.toISOString().slice(0, 16);
-  });
+  const [playedAt, setPlayedAt] = useState(() => toDatetimeLocalValue(new Date()));
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -91,7 +88,7 @@ export function NewMatchForm({ players }: { players: Player[] }) {
     const { data: match, error: mErr } = await supabase
       .from("matches")
       .insert({
-        played_at: new Date(playedAt).toISOString(),
+        played_at: fromDatetimeLocalValue(playedAt),
         location: location.trim() || null,
         notes: notes.trim() || null,
       })

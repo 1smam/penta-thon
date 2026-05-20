@@ -2,51 +2,90 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
 import { formatDate, rankBadge } from "@/lib/utils";
-import { Trophy, Users, Swords, TrendingUp, Plus } from "lucide-react";
-import type { LeaderboardEntry } from "@/types";
+import { Trophy, Users, Swords, TrendingUp, Plus, Archive } from "lucide-react";
+import type { LeaderboardEntry, Season } from "@/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const supabase = createClient();
 
-  const [playersRes, matchesRes, leaderboardRes, recentMatchRes] = await Promise.all([
+  // Get active season
+  const { data: activeSeasonData } = await supabase
+    .from("seasons")
+    .select("*")
+    .eq("is_active", true)
+    .maybeSingle();
+
+  const activeSeason = activeSeasonData as Season | null;
+
+  // Count season-scoped data
+  const [playersRes, matchesRes, allSeasonsRes] = await Promise.all([
     supabase.from("players").select("id", { count: "exact", head: true }),
-    supabase.from("matches").select("id", { count: "exact", head: true }),
-    supabase
-      .from("leaderboard")
-      .select("*")
-      .order("total_points", { ascending: false })
-      .order("total_score", { ascending: false })
-      .limit(5),
-    supabase
-      .from("matches")
-      .select("id, played_at, location, match_participants(player_id, rank, final_score, players(name, nickname))")
-      .order("played_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    activeSeason
+      ? supabase
+          .from("matches")
+          .select("id", { count: "exact", head: true })
+          .eq("season_id", activeSeason.id)
+      : Promise.resolve({ count: 0 }),
+    supabase.from("seasons").select("id", { count: "exact", head: true }),
   ]);
+
+  // Leaderboard for active season
+  const { data: leaderboardData } = activeSeason
+    ? await supabase.rpc("leaderboard_by_season", {
+        target_season: activeSeason.id,
+      })
+    : { data: [] };
+
+  let topPlayers = ((leaderboardData ?? []) as LeaderboardEntry[])
+    .filter((p) => p.total_games > 0)
+    .sort((a, b) => {
+      if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+      return Number(b.total_score) - Number(a.total_score);
+    })
+    .slice(0, 5);
+
+  // Recent match in active season
+  const { data: recentMatchData } = activeSeason
+    ? await supabase
+        .from("matches")
+        .select(
+          "id, played_at, location, match_participants(player_id, rank, final_score, players(name, nickname))"
+        )
+        .eq("season_id", activeSeason.id)
+        .order("played_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+
+  const recentMatch = recentMatchData as any;
 
   const totalPlayers = playersRes.count ?? 0;
   const totalMatches = matchesRes.count ?? 0;
-  const topPlayers = (leaderboardRes.data ?? []) as LeaderboardEntry[];
-  const recentMatch = recentMatchRes.data as any;
+  const totalSeasons = allSeasonsRes.count ?? 0;
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Dashboard</h1>
           <p className="text-sm text-neutral-400 mt-1">
-            Ringkasan permainan dan leaderboard
+            {activeSeason ? (
+              <>
+                Lagi berjalan:{" "}
+                <span className="font-semibold text-white">
+                  {activeSeason.name}
+                </span>
+                <span className="ml-2 inline-block px-2 py-0.5 text-xs bg-green-900/30 text-green-400 rounded-md border border-green-900/50">
+                  Active
+                </span>
+              </>
+            ) : (
+              "Belum ada season aktif"
+            )}
           </p>
-          <a
-            href="https://docs.google.com/spreadsheets/d/1qKWZRvYoRLcDCQql1-NTv3PMqfs6Cyz_lhc03lgmwqQ/edit?gid=127228833#gid=127228833"
-            className="text-sm text-accent hover:text-accent-hover"
-          >
-            Sheets Score
-          </a>
         </div>
         <Link href="/matches/new" className="btn-primary text-sm hidden sm:inline-flex">
           <Plus className="w-4 h-4" />
@@ -63,7 +102,7 @@ export default async function Home() {
         />
         <StatCard
           icon={<Swords className="w-5 h-5" />}
-          label="Total Matches"
+          label={activeSeason ? "Matches this season" : "Matches"}
           value={totalMatches.toString()}
         />
         <StatCard
@@ -72,16 +111,21 @@ export default async function Home() {
           value={topPlayers[0]?.name ?? "—"}
         />
         <StatCard
-          icon={<TrendingUp className="w-5 h-5" />}
-          label="Top Score"
-          value={topPlayers[0] ? `${topPlayers[0].total_points} pts` : "—"}
+          icon={<Archive className="w-5 h-5" />}
+          label="Total Seasons"
+          value={totalSeasons.toString()}
         />
       </div>
 
       {/* Top 5 */}
       <div className="card p-5 md:p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold">Top 5 Players</h2>
+          <div>
+            <h2 className="text-lg font-semibold">Top 5 Players</h2>
+            {activeSeason && (
+              <p className="text-xs text-neutral-500">{activeSeason.name}</p>
+            )}
+          </div>
           <Link
             href="/leaderboard"
             className="text-sm text-accent hover:text-accent-hover"
@@ -92,7 +136,9 @@ export default async function Home() {
 
         {topPlayers.length === 0 ? (
           <p className="text-sm text-neutral-500 py-6 text-center">
-            Belum ada data. Tambahin match pertama yuk.
+            {activeSeason
+              ? `${activeSeason.name} belum ada match. Tambahin match pertama yuk.`
+              : "Belum ada season aktif."}
           </p>
         ) : (
           <div className="space-y-2">

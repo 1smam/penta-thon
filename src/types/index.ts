@@ -6,6 +6,15 @@ export type Player = {
   created_at: string;
 };
 
+export type Season = {
+  id: string;
+  name: string;
+  started_at: string;
+  ended_at: string | null;
+  is_active: boolean;
+  created_at: string;
+};
+
 export type Match = {
   id: string;
   played_at: string;
@@ -13,6 +22,7 @@ export type Match = {
   notes: string | null;
   created_at: string;
   created_by: string | null;
+  season_id: string | null;
 };
 
 export type MatchParticipant = {
