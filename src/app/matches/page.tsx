@@ -6,6 +6,7 @@ import { SeasonSelector } from "@/components/SeasonSelector";
 import { Swords, Plus, MapPin } from "lucide-react";
 import { formatDate, rankBadge } from "@/lib/utils";
 import type { Player, Season } from "@/types";
+import { StartSeasonButton } from "@/components/StartSeasonButton";
 
 export const dynamic = "force-dynamic";
 
@@ -131,6 +132,9 @@ export default async function MatchesPage({
             <Plus className="w-4 h-4" />
             New Match
           </Link>
+        )}
+        {isAdmin && !selectedSeason?.is_active && (
+          <StartSeasonButton />
         )}
       </div>
 

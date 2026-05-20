@@ -10,21 +10,18 @@ export function EndSeasonButton({ activeSeasonName }: { activeSeasonName: string
   const supabase = createClient();
   const [open, setOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
-  const [newName, setNewName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isConfirmed = confirmText === activeSeasonName;
 
   const handleEnd = async () => {
-    if (!isConfirmed || !newName.trim()) return;
+    if (!isConfirmed) return;
     
     setLoading(true);
     setError(null);
 
-    const { error } = await supabase.rpc("end_season_and_start_new", {
-      new_season_name: newName.trim(),
-    });
+    const { error } = await supabase.rpc("end_active_season");
 
     setLoading(false);
     if (error) {
@@ -34,7 +31,6 @@ export function EndSeasonButton({ activeSeasonName }: { activeSeasonName: string
 
     setOpen(false);
     setConfirmText("");
-    setNewName("");
     router.refresh();
   };
 
@@ -42,7 +38,7 @@ export function EndSeasonButton({ activeSeasonName }: { activeSeasonName: string
     <>
       <button onClick={() => setOpen(true)} className="btn-danger text-sm">
         <AlertTriangle className="w-4 h-4" />
-        End Season & Start New
+        End Season
       </button>
 
       {open && (
@@ -66,29 +62,16 @@ export function EndSeasonButton({ activeSeasonName }: { activeSeasonName: string
 
             <div className="space-y-3 text-sm text-neutral-300">
               <p>
-                Lo bakal <b>mengakhiri "{activeSeasonName}"</b> dan mulai season baru.
+                Lo bakal <b>mengakhiri "{activeSeasonName}"</b>.
               </p>
               <ul className="text-xs text-neutral-400 list-disc pl-5 space-y-1">
-                <li>Leaderboard bakal reset ke 0</li>
-                <li>Semua match "{activeSeasonName}" jadi arsip</li>
-                <li>Match baru otomatis masuk ke season baru</li>
-                <li>Aksi ini <b>tidak bisa di-undo</b> tanpa SQL manual</li>
+                <li>Season ini jadi archived</li>
+                <li>Sampe lo start season baru, gak ada match yang bisa di-input</li>
+                <li>Untuk start season baru, klik tombol "Start New Season" yang muncul setelah ini</li>
+                <li>Aksi ini bisa di-undo lewat SQL (re-activate season)</li>
               </ul>
 
               <div className="pt-2">
-                <label className="label">
-                  Nama season baru
-                </label>
-                <input
-                  type="text"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Contoh: Pentagon S3"
-                  className="input"
-                />
-              </div>
-
-              <div>
                 <label className="label">
                   Ketik <b className="text-red-400">{activeSeasonName}</b> untuk konfirmasi
                 </label>
@@ -97,6 +80,7 @@ export function EndSeasonButton({ activeSeasonName }: { activeSeasonName: string
                   value={confirmText}
                   onChange={(e) => setConfirmText(e.target.value)}
                   className="input"
+                  placeholder={activeSeasonName}
                 />
               </div>
 
@@ -116,10 +100,10 @@ export function EndSeasonButton({ activeSeasonName }: { activeSeasonName: string
               </button>
               <button
                 onClick={handleEnd}
-                disabled={!isConfirmed || !newName.trim() || loading}
+                disabled={!isConfirmed || loading}
                 className="btn-danger flex-1"
               >
-                {loading ? "Processing..." : "End & Start New"}
+                {loading ? "Processing..." : "End Season"}
               </button>
             </div>
           </div>

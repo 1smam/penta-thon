@@ -4,6 +4,7 @@ import { Avatar } from "@/components/Avatar";
 import { EmptyState } from "@/components/EmptyState";
 import { SeasonSelector } from "@/components/SeasonSelector";
 import { EndSeasonButton } from "@/components/EndSeasonButton";
+import { StartSeasonButton } from "@/components/StartSeasonButton";
 import { Trophy, Users } from "lucide-react";
 import type { LeaderboardEntry, Season } from "@/types";
 
@@ -81,6 +82,9 @@ export default async function LeaderboardPage({
           </Link>
           {isAdmin && selectedSeason?.is_active && (
             <EndSeasonButton activeSeasonName={selectedSeason.name} />
+          )}
+          {isAdmin && !activeSeason && (
+            <StartSeasonButton />
           )}
         </div>
       </div>
