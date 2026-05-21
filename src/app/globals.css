@@ -122,6 +122,36 @@ body {
   .card {
     @apply bg-bg-subtle border border-border rounded-xl;
   }
+  .glass-card {
+    @apply rounded-xl relative overflow-hidden;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.04) 0%,
+      rgba(255, 255, 255, 0.01) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
+      0 8px 32px -8px rgba(0, 0, 0, 0.5);
+  }
+  .glass-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle at 0% 0%,
+      rgba(245, 158, 11, 0.06),
+      transparent 50%
+    );
+    pointer-events: none;
+  }
+  .glass-glow-gold {
+    box-shadow:
+      0 0 30px -10px rgba(245, 158, 11, 0.5),
+      0 1px 0 0 rgba(255, 255, 255, 0.1) inset;
+  }
   .label {
     @apply text-sm font-medium text-neutral-300 mb-1.5 block;
   }

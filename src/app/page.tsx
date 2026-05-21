@@ -1,9 +1,18 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/Avatar";
+import { ChampionSpotlight } from "@/components/ChampionSpotlight";
+import { TrendStatCard } from "@/components/TrendStatCard";
+import { Top5GradientList } from "@/components/Top5GradientList";
 import { formatDate, rankBadge } from "@/lib/utils";
-import { Trophy, Users, Swords, TrendingUp, Plus, Archive } from "lucide-react";
-import { WhatsNewModal } from "@/components/WhatsNewModal";
+import {
+  Trophy,
+  Users,
+  Swords,
+  Archive,
+  Plus,
+  Activity,
+} from "lucide-react";
 import type { LeaderboardEntry, Season } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +20,6 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const supabase = createClient();
 
-  // Get active season
   const { data: activeSeasonData } = await supabase
     .from("seasons")
     .select("*")
@@ -20,8 +28,8 @@ export default async function Home() {
 
   const activeSeason = activeSeasonData as Season | null;
 
-  // Count season-scoped data
-  const [playersRes, matchesRes, allSeasonsRes] = await Promise.all([
+  // Parallel fetch
+  const [playersRes, matchesRes, allSeasonsRes, trendsRes] = await Promise.all([
     supabase.from("players").select("id", { count: "exact", head: true }),
     activeSeason
       ? supabase
@@ -30,6 +38,11 @@ export default async function Home() {
           .eq("season_id", activeSeason.id)
       : Promise.resolve({ count: 0 }),
     supabase.from("seasons").select("id", { count: "exact", head: true }),
+    activeSeason
+      ? supabase.rpc("dashboard_trends", {
+          target_season: activeSeason.id,
+        })
+      : Promise.resolve({ data: null }),
   ]);
 
   // Leaderboard for active season
@@ -42,12 +55,27 @@ export default async function Home() {
   let topPlayers = ((leaderboardData ?? []) as LeaderboardEntry[])
     .filter((p) => p.total_games > 0)
     .sort((a, b) => {
-      if (b.total_points !== a.total_points) return b.total_points - a.total_points;
+      if (b.total_points !== a.total_points)
+        return b.total_points - a.total_points;
       return Number(b.total_score) - Number(a.total_score);
-    })
-    .slice(0, 5);
+    });
 
-  // Recent match in active season
+  // Champion form data (last 5 ranks)
+  let championFormRanks: number[] = [];
+  if (activeSeason && topPlayers[0]) {
+    const { data: formData } = await supabase.rpc("player_form_by_season", {
+      target_season: activeSeason.id,
+    });
+    const row = (formData as { p_id: string; recent_ranks: number[] }[] | null)?.find(
+      (r) => r.p_id === topPlayers[0].id
+    );
+    if (row?.recent_ranks) championFormRanks = row.recent_ranks;
+  }
+
+  const topFive = topPlayers.slice(0, 5);
+  const champion = topPlayers[0];
+
+  // Recent match
   const { data: recentMatchData } = activeSeason
     ? await supabase
         .from("matches")
@@ -66,177 +94,151 @@ export default async function Home() {
   const totalMatches = matchesRes.count ?? 0;
   const totalSeasons = allSeasonsRes.count ?? 0;
 
+  const trends = (trendsRes as any)?.data?.[0] ?? {
+    matches_this_week: 0,
+    matches_last_week: 0,
+    unique_players_this_week: 0,
+    unique_players_last_week: 0,
+  };
+
   return (
-    <>
-      <WhatsNewModal />
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold">Dashboard</h1>
-            <p className="text-sm text-neutral-400 mt-1">
-              {activeSeason ? (
-                <>
-                  Lagi berjalan:{" "}
-                  <span className="font-semibold text-white">
-                    {activeSeason.name}
-                  </span>
-                  <span className="ml-2 inline-block px-2 py-0.5 text-xs bg-green-900/30 text-green-400 rounded-md border border-green-900/50">
-                    Active
-                  </span>
-                </>
-              ) : (
-                "Belum ada season aktif"
-              )}
-            </p>
-          </div>
-          <Link href="/matches/new" className="btn-primary text-sm hidden sm:inline-flex">
-            <Plus className="w-4 h-4" />
-            New Match
-          </Link>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold">Dashboard</h1>
+          <a href="https://docs.google.com/spreadsheets/d/1X0Imk7qD-cWjT4HEHBLNRzNzDGVnA5UGgk-uhb5GQ38/edit?usp=sharing">Scoresheet</a>
+          <p className="text-sm text-neutral-400 mt-1">
+            {activeSeason ? (
+              <>
+                Lagi berjalan:{" "}
+                <span className="font-semibold text-white">
+                  {activeSeason.name}
+                </span>
+                <span className="ml-2 inline-block px-2 py-0.5 text-xs bg-green-900/30 text-green-400 rounded-md border border-green-900/50">
+                  Active
+                </span>
+              </>
+            ) : (
+              "Belum ada season aktif"
+            )}
+          </p>
         </div>
-        
-
-        {/* Stats cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-          <StatCard
-            icon={<Users className="w-5 h-5" />}
-            label="Total Players"
-            value={totalPlayers.toString()}
-          />
-          <StatCard
-            icon={<Swords className="w-5 h-5" />}
-            label={activeSeason ? "Matches this season" : "Matches"}
-            value={totalMatches.toString()}
-          />
-          <StatCard
-            icon={<Trophy className="w-5 h-5" />}
-            label="Current Leader"
-            value={topPlayers[0]?.name ?? "—"}
-          />
-          <StatCard
-            icon={<Archive className="w-5 h-5" />}
-            label="Total Seasons"
-            value={totalSeasons.toString()}
-          />
-        </div>
-
-        {/* Top 5 */}
-        <div className="card p-5 md:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-lg font-semibold">Top 5 Players</h2>
-              {activeSeason && (
-                <p className="text-xs text-neutral-500">{activeSeason.name}</p>
-              )}
-            </div>
-            <Link
-              href="/leaderboard"
-              className="text-sm text-accent hover:text-accent-hover"
-            >
-              View all →
-            </Link>
-          </div>
-
-          {topPlayers.length === 0 ? (
-            <p className="text-sm text-neutral-500 py-6 text-center">
-              {activeSeason
-                ? `${activeSeason.name} belum ada match. Tambahin match pertama yuk.`
-                : "Belum ada season aktif."}
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {topPlayers.map((player, idx) => (
-                <Link
-                  key={player.id}
-                  href={`/players/${player.id}`}
-                  className="flex items-center gap-3 p-3 rounded-lg hover:bg-bg-elevated transition-colors"
-                >
-                  <span className="w-8 text-center font-bold text-neutral-400">
-                    {idx === 0 ? "🏆" : `#${idx + 1}`}
-                  </span>
-                  <Avatar name={player.name} avatarUrl={player.avatar_url} />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">{player.name}</p>
-                    <p className="text-xs text-neutral-500">
-                      {player.total_games} games • {player.total_wins} wins
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-accent">{player.total_points} pts</p>
-                    <p className="text-xs text-neutral-500">
-                      score: {Number(player.total_score).toFixed(1)}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Recent match */}
-        {recentMatch && (
-          <div className="card p-5 md:p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">Match Terakhir</h2>
-              <Link
-                href={`/matches/${recentMatch.id}`}
-                className="text-sm text-accent hover:text-accent-hover"
-              >
-                Detail →
-              </Link>
-            </div>
-
-            <p className="text-xs text-neutral-500 mb-3">
-              {formatDate(recentMatch.played_at)}
-              {recentMatch.location && ` • ${recentMatch.location}`}
-            </p>
-
-            <div className="space-y-1.5">
-              {[...recentMatch.match_participants]
-                .sort((a: any, b: any) => a.rank - b.rank)
-                .map((mp: any, i: number) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-3 text-sm py-1.5"
-                  >
-                    <span className="w-8 text-center">{rankBadge(mp.rank)}</span>
-                    <span className="flex-1">{mp.players.name}</span>
-                    <span className="text-neutral-400">
-                      {Number(mp.final_score).toFixed(1)}
-                    </span>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
-
-        {/* Mobile CTA */}
-        <Link href="/matches/new" className="btn-primary w-full sm:hidden">
+        <Link
+          href="/matches/new"
+          className="btn-primary text-sm hidden sm:inline-flex"
+        >
           <Plus className="w-4 h-4" />
           New Match
         </Link>
       </div>
-    </>
-  );
-}
 
-function StatCard({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="card p-4">
-      <div className="flex items-center gap-2 text-neutral-400 mb-2">
-        {icon}
-        <span className="text-xs">{label}</span>
+      {/* Champion Spotlight */}
+      {champion && activeSeason && (
+        <ChampionSpotlight
+          champion={champion}
+          seasonName={activeSeason.name}
+          formRanks={championFormRanks}
+        />
+      )}
+
+      {/* Stats cards with trends */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+        <TrendStatCard
+          icon={<Users className="w-5 h-5" />}
+          label="Total Players"
+          value={totalPlayers.toString()}
+        />
+        <TrendStatCard
+          icon={<Swords className="w-5 h-5" />}
+          label="Matches (week)"
+          value={trends.matches_this_week.toString()}
+          current={trends.matches_this_week}
+          previous={trends.matches_last_week}
+        />
+        <TrendStatCard
+          icon={<Activity className="w-5 h-5" />}
+          label="Active Players (week)"
+          value={trends.unique_players_this_week.toString()}
+          current={trends.unique_players_this_week}
+          previous={trends.unique_players_last_week}
+        />
+        <TrendStatCard
+          icon={<Archive className="w-5 h-5" />}
+          label="Total Seasons"
+          value={totalSeasons.toString()}
+        />
       </div>
-      <p className="text-xl md:text-2xl font-bold truncate">{value}</p>
+
+      {/* Top 5 with gradient & glow */}
+      <div className="glass-card p-5 md:p-6 relative">
+        <div className="flex items-center justify-between mb-4 relative z-10">
+          <div>
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-accent" />
+              Top 5 Players
+            </h2>
+            {activeSeason && (
+              <p className="text-xs text-neutral-500 mt-0.5">
+                {activeSeason.name}
+              </p>
+            )}
+          </div>
+          <Link
+            href="/leaderboard"
+            className="text-sm text-accent hover:text-accent-hover"
+          >
+            View all →
+          </Link>
+        </div>
+
+        <div className="relative z-10">
+          <Top5GradientList players={topFive} />
+        </div>
+      </div>
+
+      {/* Recent match */}
+      {recentMatch && (
+        <div className="glass-card p-5 md:p-6 relative">
+          <div className="flex items-center justify-between mb-4 relative z-10">
+            <h2 className="text-lg font-semibold">Match Terakhir</h2>
+            <Link
+              href={`/matches/${recentMatch.id}`}
+              className="text-sm text-accent hover:text-accent-hover"
+            >
+              Detail →
+            </Link>
+          </div>
+
+          <p className="text-xs text-neutral-500 mb-3 relative z-10">
+            {formatDate(recentMatch.played_at)}
+            {recentMatch.location && ` • ${recentMatch.location}`}
+          </p>
+
+          <div className="space-y-1.5 relative z-10">
+            {[...recentMatch.match_participants]
+              .sort((a: any, b: any) => a.rank - b.rank)
+              .map((mp: any, i: number) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-3 text-sm py-1.5"
+                >
+                  <span className="w-8 text-center">{rankBadge(mp.rank)}</span>
+                  <span className="flex-1">{mp.players.name}</span>
+                  <span className="text-neutral-400">
+                    {Number(mp.final_score).toFixed(1)}
+                  </span>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile CTA */}
+      <Link href="/matches/new" className="btn-primary w-full sm:hidden">
+        <Plus className="w-4 h-4" />
+        New Match
+      </Link>
     </div>
   );
 }
