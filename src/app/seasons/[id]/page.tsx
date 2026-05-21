@@ -5,6 +5,7 @@ import { Avatar } from "@/components/Avatar";
 import { EmptyState } from "@/components/EmptyState";
 import { formatDate, rankBadge } from "@/lib/utils";
 import { ArrowLeft, Trophy, Calendar, Swords, MapPin } from "lucide-react";
+import { ShareSeasonRecapButton } from "@/components/ShareSeasonRecapButton";
 import type { LeaderboardEntry, Season } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,17 @@ export default async function SeasonDetailPage({
       return Number(b.total_score) - Number(a.total_score);
     });
 
+    // Compute top scorer + most active for recap card
+    const topScorer = [...players].sort(
+    (a, b) => Number(b.total_score) - Number(a.total_score)
+    )[0] ?? null;
+
+    const mostActive = [...players].sort(
+    (a, b) => b.total_games - a.total_games
+    )[0] ?? null;
+
+    const champion = players[0] ?? null;
+
   // Matches for this season
   const { data: matchesData } = await supabase
     .from("matches")
@@ -70,7 +82,19 @@ export default async function SeasonDetailPage({
               {formatDate(season.started_at)}
               {season.ended_at && ` — ${formatDate(season.ended_at)}`}
             </p>
-          </div>
+            </div>
+            <div className="flex items-center gap-2">
+                {champion && matches.length > 0 && (
+                <ShareSeasonRecapButton
+                    seasonName={season.name}
+                    startedAt={season.started_at}
+                    endedAt={season.ended_at}
+                    totalMatches={matches.length}
+                    champion={champion ? { name: champion.name, total_points: champion.total_points } : null}
+                    topScorer={topScorer ? { name: topScorer.name, total_score: Number(topScorer.total_score) } : null}
+                    mostActive={mostActive ? { name: mostActive.name, total_games: mostActive.total_games } : null}
+                />
+                )}
           {season.is_active ? (
             <span className="inline-block px-2 py-0.5 text-xs bg-green-900/30 text-green-400 rounded-md border border-green-900/50">
               Active
@@ -80,6 +104,7 @@ export default async function SeasonDetailPage({
               Archived
             </span>
           )}
+        </div>
         </div>
 
         {/* Stats summary */}

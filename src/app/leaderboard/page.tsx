@@ -7,6 +7,7 @@ import { EndSeasonButton } from "@/components/EndSeasonButton";
 import { StartSeasonButton } from "@/components/StartSeasonButton";
 import { Trophy, Users } from "lucide-react";
 import { FormDots } from "@/components/FormDots";
+import { ShareLeaderboardButton } from "@/components/ShareLeaderboardButton";
 import type { LeaderboardEntry, Season } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -89,6 +90,20 @@ export default async function LeaderboardPage({
       <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
         <SeasonSelector seasons={seasons} currentSeasonId={selectedSeasonId} />
         <div className="flex gap-2">
+          {selectedSeason && players.filter((p) => p.total_games > 0).length > 0 && (
+            <ShareLeaderboardButton
+              seasonName={selectedSeason.name}
+              topPlayers={players
+                .filter((p) => p.total_games > 0)
+                .slice(0, 10)
+                .map((p) => ({
+                  name: p.name,
+                  total_points: p.total_points,
+                  total_score: Number(p.total_score),
+                  total_games: p.total_games,
+                }))}
+            />
+          )}
           <Link
             href="/leaderboard/head-to-head"
             className="btn-secondary text-sm"
@@ -138,7 +153,7 @@ export default async function LeaderboardPage({
                   <th className="text-left px-4 py-3 text-sm font-semibold">Points</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Score</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Total Game</th>
-                  <th className="text-left px-4 py-3 text-sm font-semibold">Form</th>
+                  <th className="text-left px-4 py-3 text-sm font-semibold">Last 5</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Rank 1</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Rank 2</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Rank 3</th>

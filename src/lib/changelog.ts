@@ -13,8 +13,33 @@ export type ChangelogEntry = {
 // User yang udah liat versi lama bakal otomatis liat popup versi baru.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.1.0",
+    date: "2026-05-21",
+    title: "Pentathon v1.1! 🚀",
+    items: [
+      {
+        emoji: "📈",
+        title: "Form Indicator",
+        description:
+          "Di leaderboard sekarang ada kolom Form — 5 dot berwarna yang nampilin performa 5 match terakhir. 🟢 win (R1), 🟡 mid (R2-R3), 🔴 lose (R4). Urutan terlama → terbaru.",
+      },
+      {
+        emoji: "⚡",
+        title: "Bulk Match Input",
+        description:
+          "Habis main banyak game malam ini? Sekarang bisa input beberapa match sekaligus di /matches/new (toggle ke Bulk Mode). Ada fitur Duplicate buat copy roster cepet.",
+      },
+      {
+        emoji: "📤",
+        title: "Share Cards",
+        description:
+          "Generate gambar shareable buat di-post ke WA grup! Ada 3 jenis: Match Result (di match detail), Leaderboard snapshot (di /leaderboard), dan Season Recap (di /seasons/[id]). Bisa download atau copy ke clipboard.",
+      },
+    ],
+  },
+  {
     version: "1.0.0",
-    date: "2026-04-21",
+    date: "2026-05-21",
     title: "Pentathon v1.0 — First Release! 🎉",
     items: [
       {

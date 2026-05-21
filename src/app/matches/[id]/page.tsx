@@ -6,6 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { DeleteMatchButton } from "@/components/DeleteMatchButton";
 import { formatDateTime, rankBadge } from "@/lib/utils";
 import { ArrowLeft, MapPin, Calendar, StickyNote, Pencil } from "lucide-react";
+import { ShareMatchButton } from "@/components/ShareMatchButton";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function MatchDetailPage({
   const { data: match } = await supabase
     .from("matches")
     .select(
-      "*, match_participants(id, rank, final_score, points, players(id, name, nickname, avatar_url))"
+      "*, match_participants(id, rank, final_score, points, players(id, name, nickname, avatar_url)), seasons(name)"
     )
     .eq("id", params.id)
     .maybeSingle();
@@ -81,17 +82,33 @@ export default async function MatchDetailPage({
               )}
             </div>
           </div>
-          {isAdmin && (
-            <div className="flex gap-1">
-              <Link
-                href={`/matches/${match.id}/edit`}
-                className="btn-ghost text-neutral-300"
-              >
-                <Pencil className="w-4 h-4" />
-              </Link>
-              <DeleteMatchButton matchId={match.id} />
-            </div>
-          )}
+          <div className="flex gap-1 items-center">
+            <ShareMatchButton
+              match={{
+                played_at: match.played_at,
+                location: match.location,
+                notes: match.notes,
+                participants: participants.map((p: any) => ({
+                  rank: p.rank,
+                  final_score: p.final_score,
+                  points: p.points,
+                  player_name: p.players.name,
+                })),
+              }}
+              seasonName={(match as any).seasons?.name}
+            />
+            {isAdmin && (
+              <>
+                <Link
+                  href={`/matches/${match.id}/edit`}
+                  className="btn-ghost text-neutral-300"
+                >
+                  <Pencil className="w-4 h-4" />
+                </Link>
+                <DeleteMatchButton matchId={match.id} />
+              </>
+            )}
+          </div>
         </div>
 
         {match.notes && (
