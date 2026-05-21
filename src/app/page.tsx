@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { Avatar } from "@/components/Avatar";
 import { ChampionSpotlight } from "@/components/ChampionSpotlight";
 import { TrendStatCard } from "@/components/TrendStatCard";
 import { Top5GradientList } from "@/components/Top5GradientList";
+import { FormLeadersWidget } from "@/components/FormLeadersWidget";
+import { ActivityHeatmap } from "@/components/ActivityHeatmap";
+import { PredictedChampion } from "@/components/PredictedChampion";
 import { formatDate, rankBadge } from "@/lib/utils";
 import {
   Trophy,
@@ -29,7 +31,15 @@ export default async function Home() {
   const activeSeason = activeSeasonData as Season | null;
 
   // Parallel fetch
-  const [playersRes, matchesRes, allSeasonsRes, trendsRes] = await Promise.all([
+  const [
+    playersRes,
+    matchesRes,
+    allSeasonsRes,
+    trendsRes,
+    formLeadersRes,
+    heatmapRes,
+    predictionsRes,
+  ] = await Promise.all([
     supabase.from("players").select("id", { count: "exact", head: true }),
     activeSeason
       ? supabase
@@ -39,9 +49,19 @@ export default async function Home() {
       : Promise.resolve({ count: 0 }),
     supabase.from("seasons").select("id", { count: "exact", head: true }),
     activeSeason
-      ? supabase.rpc("dashboard_trends", {
+      ? supabase.rpc("dashboard_trends", { target_season: activeSeason.id })
+      : Promise.resolve({ data: null }),
+    activeSeason
+      ? supabase.rpc("form_leaders", {
           target_season: activeSeason.id,
+          top_n: 5,
         })
+      : Promise.resolve({ data: null }),
+    activeSeason
+      ? supabase.rpc("activity_heatmap", { target_season: activeSeason.id })
+      : Promise.resolve({ data: null }),
+    activeSeason
+      ? supabase.rpc("predicted_champion", { target_season: activeSeason.id })
       : Promise.resolve({ data: null }),
   ]);
 
@@ -101,13 +121,16 @@ export default async function Home() {
     unique_players_last_week: 0,
   };
 
+  const formLeaders = ((formLeadersRes as any)?.data ?? []) as any[];
+  const heatmapData = ((heatmapRes as any)?.data ?? []) as any[];
+  const predictions = ((predictionsRes as any)?.data ?? []) as any[];
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Dashboard</h1>
-          <a href="https://docs.google.com/spreadsheets/d/1X0Imk7qD-cWjT4HEHBLNRzNzDGVnA5UGgk-uhb5GQ38/edit?usp=sharing">Scoresheet</a>
           <p className="text-sm text-neutral-400 mt-1">
             {activeSeason ? (
               <>
@@ -170,31 +193,45 @@ export default async function Home() {
         />
       </div>
 
-      {/* Top 5 with gradient & glow */}
-      <div className="glass-card p-5 md:p-6 relative">
-        <div className="flex items-center justify-between mb-4 relative z-10">
-          <div>
-            <h2 className="text-lg font-semibold flex items-center gap-2">
-              <Trophy className="w-4 h-4 text-accent" />
-              Top 5 Players
-            </h2>
-            {activeSeason && (
-              <p className="text-xs text-neutral-500 mt-0.5">
-                {activeSeason.name}
-              </p>
-            )}
+      {/* Top 5 + Predicted Champion (side by side on desktop) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="glass-card p-5 md:p-6 relative">
+          <div className="flex items-center justify-between mb-4 relative z-10">
+            <div>
+              <h2 className="text-lg font-semibold flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-accent" />
+                Top 5 Players
+              </h2>
+              {activeSeason && (
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  {activeSeason.name}
+                </p>
+              )}
+            </div>
+            <Link
+              href="/leaderboard"
+              className="text-sm text-accent hover:text-accent-hover"
+            >
+              View all →
+            </Link>
           </div>
-          <Link
-            href="/leaderboard"
-            className="text-sm text-accent hover:text-accent-hover"
-          >
-            View all →
-          </Link>
+          <div className="relative z-10">
+            <Top5GradientList players={topFive} />
+          </div>
         </div>
 
-        <div className="relative z-10">
-          <Top5GradientList players={topFive} />
-        </div>
+        {activeSeason && predictions.length >= 2 && (
+          <PredictedChampion
+            predictions={predictions}
+            seasonName={activeSeason.name}
+          />
+        )}
+      </div>
+
+      {/* Form Leaders + Activity Heatmap (side by side on desktop) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <FormLeadersWidget leaders={formLeaders} />
+        <ActivityHeatmap data={heatmapData} />
       </div>
 
       {/* Recent match */}
