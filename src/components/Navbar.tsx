@@ -14,6 +14,7 @@ const navLinks = [
   { href: "/matches", label: "Matches" },
   { href: "/players", label: "Players" },
   { href: "/seasons", label: "Seasons" },
+  { href: "/achievements", label: "Achievements" },
 ];
 
 export function Navbar() {

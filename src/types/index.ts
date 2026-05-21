@@ -51,6 +51,43 @@ export type LeaderboardEntry = {
   recent_ranks?: number[];
 };
 
+// Achievement types
+export type HighScoreEntry = {
+  player_id: string;
+  player_name: string;
+  match_id: string;
+  played_at: string;
+  rank: number;
+  final_score: number;
+  season_name: string | null;
+};
+
+export type StreakEntry = {
+  player_id: string;
+  player_name: string;
+  streak_length: number;
+  start_match_id: string;
+  end_match_id: string;
+  start_date: string;
+  end_date: string;
+};
+
+export type CenturyEntry = {
+  player_id: string;
+  player_name: string;
+  season_id: string;
+  season_name: string | null;
+  total_points: number;
+  total_games: number;
+};
+
+export type VeteranEntry = {
+  player_id: string;
+  player_name: string;
+  total_games: number;
+  tier: "Bronze" | "Silver" | "Gold";
+};
+
 export type MatchWithParticipants = Match & {
   participants: (MatchParticipant & { player: Player })[];
 };
