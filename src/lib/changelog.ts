@@ -17,6 +17,42 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-05-21",
     title: "Pentathon v1.1! 🚀",
     items: [
+{
+        emoji: "🏆",
+        title: "Achievements Page",
+        description:
+          "Page baru di /achievements — Hall of Fame tempat liat semua milestone & badge yang udah pemain capai. Bisa filter per season atau all-time.",
+      },
+      {
+        emoji: "🔥",
+        title: "30+ Point Club",
+        description:
+          "Achievement buat pemain yang berhasil cetak 30+ poin dalam single match. Bisa expand detail kapan dan match-nya.",
+      },
+      {
+        emoji: "⚡",
+        title: "Win Streak Tracker",
+        description:
+          "Auto-detect pemain yang menang (Rank 1) berturut-turut 3+ match. Liat siapa yang lagi panas-panasnya!",
+      },
+      {
+        emoji: "⭐",
+        title: "Century Club",
+        description:
+          "Honor buat pemain yang nyampe 100+ total points dalam 1 season. Tier 'elite' season.",
+      },
+      {
+        emoji: "🥇",
+        title: "Veteran Tiers",
+        description:
+          "Pemain yang udah main 25+ (Bronze), 50+ (Silver), atau 100+ (Gold) games. Recognition buat yang konsisten dateng.",
+      },
+      {
+        emoji: "💀",
+        title: "Anti-Achievements",
+        description:
+          "Negative Squad (score ≤ 0) dan Bottom Feeder (3+ rank 4 beruntun). Buat yang lagi unbeatable... in a bad way.",
+      },
       {
         emoji: "📈",
         title: "Form Indicator",
