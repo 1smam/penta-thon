@@ -6,6 +6,7 @@ import { SeasonSelector } from "@/components/SeasonSelector";
 import { EndSeasonButton } from "@/components/EndSeasonButton";
 import { StartSeasonButton } from "@/components/StartSeasonButton";
 import { Trophy, Users } from "lucide-react";
+import { FormDots } from "@/components/FormDots";
 import type { LeaderboardEntry, Season } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,22 @@ export default async function LeaderboardPage({
     target_season: selectedSeasonId,
   });
 
-  let players = (leaderboardData ?? []) as LeaderboardEntry[];
+  let formMap = new Map<string, number[]>();
+  if (selectedSeasonId) {
+    const { data: formData } = await supabase.rpc("player_form_by_season", {
+      target_season: selectedSeasonId,
+    });
+    if (formData) {
+      for (const row of formData as { p_id: string; recent_ranks: number[] }[]) {
+        formMap.set(row.p_id, row.recent_ranks ?? []);
+      }
+    }
+  }
+
+  let players = ((leaderboardData ?? []) as LeaderboardEntry[]).map((p) => ({
+    ...p,
+    recent_ranks: formMap.get(p.id) ?? [],
+  }));
   players.sort((a, b) => {
     if (b.total_points !== a.total_points) return b.total_points - a.total_points;
     return Number(b.total_score) - Number(a.total_score);
@@ -122,6 +138,7 @@ export default async function LeaderboardPage({
                   <th className="text-left px-4 py-3 text-sm font-semibold">Points</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Score</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Total Game</th>
+                  <th className="text-left px-4 py-3 text-sm font-semibold">Form</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Rank 1</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Rank 2</th>
                   <th className="text-left px-4 py-3 text-sm font-semibold">Rank 3</th>
@@ -156,6 +173,9 @@ export default async function LeaderboardPage({
                       {Number(p.total_score).toFixed(1)}
                     </td>
                     <td className="px-4 py-3">{p.total_games}</td>
+                    <td className="px-4 py-3">
+                      <FormDots ranks={p.recent_ranks ?? []} />
+                    </td>
                     <td className="px-4 py-3">{p.total_rank_1}</td>
                     <td className="px-4 py-3">{p.total_rank_2}</td>
                     <td className="px-4 py-3">{p.total_rank_3}</td>
@@ -198,6 +218,10 @@ export default async function LeaderboardPage({
                   <span>R3: <b className="text-white">{p.total_rank_3}</b></span>
                   <span>R4: <b className="text-white">{p.total_rank_4}</b></span>
                 </div>
+                <div className="flex items-center gap-2 mt-2 pl-11">
+                  <span className="text-xs text-neutral-500">Form:</span>
+                  <FormDots ranks={p.recent_ranks ?? []} size="sm" />
+                </div>
               </Link>
             ))}
           </div>
@@ -211,7 +235,22 @@ export default async function LeaderboardPage({
           <br />
           Kolom <b>Score</b> = akumulasi raw score dari setiap game.
         </p>
-      </div>
+        </div>
+        <div className="pt-2 border-t border-border-subtle">
+            <p className="font-semibold text-white mb-1">Form Indicator</p>
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-green-500" /> Win (R1)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-yellow-500" /> Mid (R2-R3)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-500" /> Lose (R4)
+              </span>
+              <span className="text-neutral-500">• Urutan: terlama → terbaru</span>
+            </div>
+          </div>
     </div>
   );
 }

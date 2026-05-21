@@ -48,6 +48,7 @@ export type LeaderboardEntry = {
   total_rank_4: number;
   total_wins: number;
   win_rate: number;
+  recent_ranks?: number[];
 };
 
 export type MatchWithParticipants = Match & {

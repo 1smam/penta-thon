@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { NewMatchForm } from "@/components/NewMatchForm";
+import { NewMatchPageContent } from "@/components/NewMatchPageContent";
 import type { Player } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -36,16 +36,5 @@ export default async function NewMatchPage() {
     .select("*")
     .order("name");
 
-  return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold">New Match</h1>
-        <p className="text-sm text-neutral-400 mt-1">
-          Pilih pemain, input rank & score, selesai.
-        </p>
-      </div>
-
-      <NewMatchForm players={(players ?? []) as Player[]} />
-    </div>
-  );
+  return <NewMatchPageContent players={(players ?? []) as Player[]} />;
 }
