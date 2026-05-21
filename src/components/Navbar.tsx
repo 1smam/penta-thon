@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { LogOut, Trophy } from "lucide-react";
+import { LogOut, Sparkles, Trophy } from "lucide-react";
+import { WhatsNewModal } from "@/components/WhatsNewModal";
 
 const navLinks = [
   { href: "/", label: "Dashboard" },
@@ -21,6 +22,7 @@ export function Navbar() {
   const supabase = createClient();
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [showWhatsNew, setShowWhatsNew] = useState(false);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -51,6 +53,7 @@ export function Navbar() {
   };
 
   return (
+    <>
     <nav className="sticky top-0 z-40 bg-bg/80 backdrop-blur-xl border-b border-border">
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 font-bold text-lg">
@@ -76,6 +79,14 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+              onClick={() => setShowWhatsNew(true)}
+              className="btn-ghost text-sm"
+              title="What's New"
+            >
+              <Sparkles className="w-4 h-4 text-accent" />
+              <span className="hidden sm:inline">What&apos;s New</span>
+          </button>
           {user ? (
             <>
               {isAdmin && (
@@ -114,5 +125,9 @@ export function Navbar() {
         ))}
       </div>
     </nav>
+    {showWhatsNew && (
+      <WhatsNewModal forceOpen onClose={() => setShowWhatsNew(false)} />
+    )}
+    </>
   );
 }
